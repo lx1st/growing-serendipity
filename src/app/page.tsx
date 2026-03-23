@@ -1,65 +1,170 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { members } from "@/lib/members";
+
+function getInitials(name: string): string {
+  const trimmed = name.trim();
+  // For CJK names, take first char; for Latin, take first letters of words
+  if (/[\u4e00-\u9fff]/.test(trimmed[0])) {
+    return trimmed[0];
+  }
+  return trimmed
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+function highlight(text: string, query: string): React.ReactNode {
+  if (!query) return text;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-cyan-400/20 text-cyan-300 rounded px-0.5">
+        {text.slice(idx, idx + query.length)}
+      </mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
 
 export default function Home() {
+  const [query, setQuery] = useState("");
+
+  const filtered = members.filter((m) => {
+    if (!query) return true;
+    return m.seeking.some((s) =>
+      s.toLowerCase().includes(query.toLowerCase())
+    );
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 font-sans">
+      {/* Header */}
+      <header className="border-b border-zinc-800 px-6 py-10 max-w-3xl mx-auto">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="w-2 h-2 rounded-full bg-cyan-400 inline-block" />
+          <span className="text-xs text-cyan-400 uppercase tracking-widest font-medium">
+            Skill Exchange · Seattle
+          </span>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-white mt-2">
+          Growing Serendipity
+        </h1>
+        <p className="text-zinc-400 mt-1 text-sm">
+          A curated skill exchange for interesting humans
+        </p>
+
+        {/* Search */}
+        <div className="mt-6 relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">
+            ⌕
+          </span>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by what people are seeking…"
+            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg pl-8 pr-4 py-2.5 text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 transition"
+          />
+          {query && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
+              {filtered.length} match{filtered.length !== 1 ? "es" : ""}
+            </span>
+          )}
+        </div>
+      </header>
+
+      {/* Member List */}
+      <main className="max-w-3xl mx-auto px-6 py-6 space-y-3">
+        {filtered.length === 0 && (
+          <p className="text-zinc-500 text-sm py-8 text-center">
+            No members found for &ldquo;{query}&rdquo;
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        )}
+
+        {filtered.map((member) => (
+          <div
+            key={member.name}
+            className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex gap-4 hover:border-zinc-700 transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            {/* Avatar */}
+            <div className="flex-shrink-0 w-11 h-11 rounded-full bg-cyan-900/40 border border-cyan-800/50 flex items-center justify-center text-cyan-300 font-semibold text-sm">
+              {getInitials(member.name)}
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2 mb-1">
+                <span className="font-semibold text-white text-base">
+                  {member.name}
+                </span>
+                <span className="text-zinc-400 text-sm truncate">
+                  {member.bio}
+                </span>
+              </div>
+
+              {/* Tags */}
+              <div className="flex flex-wrap gap-3 mt-2">
+                {/* Offers */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs text-zinc-500 font-medium">
+                    Offers
+                  </span>
+                  {member.expertise.map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-xs px-2 py-0.5 rounded-full border border-zinc-700 text-zinc-300 bg-zinc-800"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Divider */}
+                <span className="text-zinc-700 text-xs self-center">·</span>
+
+                {/* Seeking */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs text-zinc-500 font-medium">
+                    Seeking
+                  </span>
+                  {member.seeking.length === 0 ? (
+                    <span className="text-xs px-2 py-0.5 rounded-full border border-zinc-800 text-zinc-600 italic">
+                      — TBD —
+                    </span>
+                  ) : (
+                    member.seeking.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`text-xs px-2 py-0.5 rounded-full border transition ${
+                          query &&
+                          tag.toLowerCase().includes(query.toLowerCase())
+                            ? "border-cyan-500/60 text-cyan-300 bg-cyan-950/40"
+                            : "border-zinc-700 text-zinc-300 bg-zinc-800"
+                        }`}
+                      >
+                        {highlight(tag, query)}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
       </main>
+
+      {/* Footer */}
+      <footer className="max-w-3xl mx-auto px-6 py-8 border-t border-zinc-900 mt-4">
+        <p className="text-zinc-600 text-xs text-center">
+          Growing Serendipity &bull; Invite only
+        </p>
+      </footer>
     </div>
   );
 }
